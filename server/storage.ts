@@ -1,5 +1,5 @@
 import { drizzle } from "drizzle-orm/node-postgres";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql, count } from "drizzle-orm";
 import {
   products,
   cart,
@@ -16,6 +16,141 @@ if (!process.env.DATABASE_URL) {
 }
 
 export const db = drizzle(process.env.DATABASE_URL);
+
+const sampleProducts = [
+  {
+    name: "Espresso",
+    description:
+      "A concentrated form of coffee served in small, strong shots. Rich and full-bodied with a thick golden crema on top.",
+    price: "3.99",
+    category: "Espresso",
+    image: "espresso",
+    rating: "4.8",
+    reviewCount: 245,
+  },
+  {
+    name: "Cappuccino",
+    description:
+      "Equal parts espresso, steamed milk, and milk foam. A perfect balance of bold coffee and creamy texture.",
+    price: "4.99",
+    category: "Cappuccino",
+    image: "cappuccino",
+    rating: "4.7",
+    reviewCount: 189,
+  },
+  {
+    name: "Latte",
+    description:
+      "Espresso with steamed milk and a light layer of foam. Smooth, creamy, and perfect for any time of day.",
+    price: "4.49",
+    category: "Latte",
+    image: "latte",
+    rating: "4.6",
+    reviewCount: 312,
+  },
+  {
+    name: "Americano",
+    description:
+      "Espresso diluted with hot water, creating a smooth and rich coffee. Bold flavor with a lighter body.",
+    price: "3.49",
+    category: "Espresso",
+    image: "americano",
+    rating: "4.5",
+    reviewCount: 156,
+  },
+  {
+    name: "Mocha",
+    description:
+      "Rich espresso blended with chocolate and steamed milk. Topped with whipped cream for a decadent treat.",
+    price: "5.49",
+    category: "Mocha",
+    image: "mocha",
+    rating: "4.9",
+    reviewCount: 278,
+  },
+  {
+    name: "Flat White",
+    description:
+      "Double espresso with velvety microfoam milk. Stronger than a latte with a silky smooth texture.",
+    price: "4.79",
+    category: "Latte",
+    image: "flat-white",
+    rating: "4.7",
+    reviewCount: 134,
+  },
+];
+
+export async function seedProducts(): Promise<void> {
+  try {
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS products (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT,
+        price DECIMAL(10,2) NOT NULL,
+        category TEXT NOT NULL,
+        image TEXT,
+        rating DECIMAL(3,1) DEFAULT 4.5,
+        review_count INTEGER DEFAULT 0,
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        username TEXT NOT NULL UNIQUE,
+        password TEXT NOT NULL,
+        email TEXT,
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS cart (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id),
+        product_id INTEGER REFERENCES products(id) NOT NULL,
+        quantity INTEGER NOT NULL DEFAULT 1,
+        size TEXT NOT NULL DEFAULT 'Medium',
+        session_id TEXT,
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS orders (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id),
+        session_id TEXT,
+        subtotal DECIMAL(10,2) NOT NULL,
+        delivery_fee DECIMAL(10,2) NOT NULL DEFAULT 2.00,
+        tax DECIMAL(10,2) NOT NULL,
+        total DECIMAL(10,2) NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Pending',
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS order_items (
+        id SERIAL PRIMARY KEY,
+        order_id INTEGER REFERENCES orders(id) NOT NULL,
+        product_id INTEGER REFERENCES products(id) NOT NULL,
+        quantity INTEGER NOT NULL,
+        size TEXT NOT NULL,
+        price DECIMAL(10,2) NOT NULL
+      )
+    `);
+
+    const existing = await db.select({ value: count() }).from(products);
+    if (existing[0].value === 0) {
+      console.log("Seeding products...");
+      await db.insert(products).values(sampleProducts);
+      console.log("Products seeded successfully");
+    } else {
+      console.log(`Products already seeded (${existing[0].value} products found)`);
+    }
+  } catch (error) {
+    console.error("Error seeding products:", error);
+  }
+}
 
 export async function getAllProducts(): Promise<Product[]> {
   return db.select().from(products).orderBy(products.name);

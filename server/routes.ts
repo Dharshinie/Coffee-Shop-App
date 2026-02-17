@@ -10,9 +10,12 @@ import {
   removeFromCart,
   createOrder,
   getOrders,
+  seedProducts,
 } from "./storage";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  await seedProducts();
+
   app.get("/api/products", async (_req, res) => {
     try {
       const allProducts = await getAllProducts();
