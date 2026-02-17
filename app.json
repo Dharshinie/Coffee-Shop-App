@@ -6,6 +6,10 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "coffeeshop",
+    "extra": {
+      "SUPABASE_URL": "<YOUR_SUPABASE_URL>",
+      "SUPABASE_ANON_KEY": "<YOUR_SUPABASE_ANON_KEY>"
+    },
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
