@@ -27,6 +27,25 @@ const imageMap: Record<string, any> = {
   "flat-white": require("@/assets/images/flat-white.png"),
 };
 
+function resolveImage(src?: string | null) {
+  if (!src) return imageMap.espresso;
+  const s = String(src).trim();
+  if (/^https?:\/\//i.test(s)) return { uri: s } as any;
+  const parts = s.split(/[/\\]/);
+  let name = parts[parts.length - 1];
+  name = name.replace(/\.[^/.]+$/, "");
+  const raw = name.toLowerCase();
+  const candidates = [raw, raw.replace(/\s+/g, "-"), raw.replace(/-/g, " ")];
+  for (const c of candidates) {
+    if (imageMap[c]) return imageMap[c];
+  }
+  if (typeof globalThis !== "undefined" && (globalThis as any).__DEV__) {
+    // eslint-disable-next-line no-console
+    console.warn("[image] unresolved product image key:", src);
+  }
+  return imageMap.espresso;
+}
+
 const sizes = ["Small", "Medium", "Large"];
 const sizeMultipliers: Record<string, number> = {
   Small: 0.85,
@@ -109,12 +128,12 @@ export default function ProductDetailScreen() {
         contentContainerStyle={{ paddingBottom: 120 }}
       >
         <View style={styles.imageContainer}>
-          <Image
-            source={imageMap[product.image || "espresso"]}
-            style={styles.productImage}
-            contentFit="cover"
-            transition={300}
-          />
+            <Image
+              source={resolveImage(product.image)}
+              style={styles.productImage}
+              contentFit="cover"
+              transition={300}
+            />
           <Pressable
             style={[styles.backButton, { top: topPadding + 8 }]}
             onPress={() => router.back()}

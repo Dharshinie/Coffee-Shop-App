@@ -14,6 +14,25 @@ const imageMap: Record<string, any> = {
   "flat-white": require("@/assets/images/flat-white.png"),
 };
 
+function resolveImage(src?: string | null) {
+  if (!src) return imageMap.espresso;
+  const s = String(src).trim();
+  if (/^https?:\/\//i.test(s)) return { uri: s } as any;
+  const parts = s.split(/[/\\]/);
+  let name = parts[parts.length - 1];
+  name = name.replace(/\.[^/.]+$/, "");
+  const raw = name.toLowerCase();
+  const candidates = [raw, raw.replace(/\s+/g, "-"), raw.replace(/-/g, " ")];
+  for (const c of candidates) {
+    if (imageMap[c]) return imageMap[c];
+  }
+  if (typeof globalThis !== "undefined" && (globalThis as any).__DEV__) {
+    // eslint-disable-next-line no-console
+    console.warn("[image] unresolved cart image key:", src);
+  }
+  return imageMap.espresso;
+}
+
 interface CartItemProps {
   item: {
     id: number;
@@ -47,7 +66,7 @@ export default function CartItemCard({
   return (
     <View style={styles.card}>
       <Image
-        source={imageMap[item.product.image || "espresso"]}
+        source={resolveImage(item.product.image)}
         style={styles.image}
         contentFit="cover"
         transition={200}

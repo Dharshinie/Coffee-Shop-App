@@ -20,6 +20,32 @@ const imageMap: Record<string, any> = {
   "flat-white": require("@/assets/images/flat-white.png"),
 };
 
+function resolveImage(src?: string | null) {
+  if (!src) return imageMap.espresso;
+  const s = String(src).trim();
+  // If it's a URL, return a uri source for expo-image
+  if (/^https?:\/\//i.test(s)) return { uri: s } as any;
+
+  // Normalize to the filename (handle values like "espresso.png" or "/images/espresso.png")
+  const parts = s.split(/[/\\]/);
+  let name = parts[parts.length - 1];
+  // Remove file extension if present
+  name = name.replace(/\.[^/.]+$/, "");
+  const raw = name.toLowerCase();
+  const candidates = [raw, raw.replace(/\s+/g, "-"), raw.replace(/-/g, " ")];
+  for (const c of candidates) {
+    if (imageMap[c]) return imageMap[c];
+  }
+
+  if (typeof globalThis !== "undefined" && (globalThis as any).__DEV__) {
+    // Helpful warning in dev when image key can't be resolved
+    // eslint-disable-next-line no-console
+    console.warn("[image] unresolved image key:", src);
+  }
+
+  return imageMap.espresso;
+}
+
 interface ProductCardProps {
   product: {
     id: number;
@@ -48,7 +74,7 @@ export default function ProductCard({ product, onPress, onAdd }: ProductCardProp
     >
       <View style={styles.imageContainer}>
         <Image
-          source={imageMap[product.image || "espresso"]}
+          source={resolveImage(product.image)}
           style={styles.image}
           contentFit="cover"
           transition={200}
